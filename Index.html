@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fitness & Workout Plans</title>
+<style>
+body { font-family: Arial, sans-serif; background: linear-gradient(to right, #74ebd5, #ACB6E5); margin: 0; padding: 0; }
+header { background: #222; color: #fff; padding: 15px; text-align: center; font-size: 1.5em; }
+.container { padding: 20px; max-width: 1200px; margin: auto; }
+button { margin: 5px; padding: 10px 20px; cursor: pointer; border: none; border-radius: 5px; background: #4CAF50; color: white; transition: 0.3s; }
+button:hover { background: #45a049; }
+.table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+.table th, .table td { border: 1px solid #ddd; padding: 8px; text-align: left; vertical-align: top; background: rgba(255,255,255,0.8); }
+.section-header { font-size: 1.3em; margin-top: 20px; color: #222; font-weight: bold; }
+#output { background: rgba(255,255,255,0.9); padding: 15px; margin-top: 20px; border-radius: 8px; display: none; max-height: 500px; overflow-y: auto; }
+form { margin-bottom: 20px; background: rgba(255,255,255,0.9); padding: 15px; border-radius: 8px; }
+input { padding: 8px; margin: 5px 0; width: 100%; box-sizing: border-box; border-radius: 4px; border: 1px solid #ccc; }
+</style>
+</head>
+<body>
+
+<header>Fitness & Workout Plans</header>
+<div class="container">
+
+  <div id="userSection"></div>
+
+  <form id="loginForm">
+    <h3>Login</h3>
+    <input type="email" name="email" placeholder="Email" required>
+    <input type="password" name="password" placeholder="Password" required>
+    <button type="submit">Login</button>
+  </form>
+
+  <form id="registerForm">
+    <h3>Register</h3>
+    <input type="email" name="email" placeholder="Email" required>
+    <input type="password" name="password" placeholder="Password" required>
+    <button type="submit">Register</button>
+  </form>
+
+  <div>
+    <button onclick="showPlan('weightloss')">Weight Loss Diet Plan</button>
+    <button onclick="showPlan('musclegain')">Muscle Gain Diet Plan</button>
+    <button onclick="showWorkout('beginner')">Beginner Workout Plan</button>
+    <button id="advanceBtn">Unlock Advanced Workout (₹100)</button>
+  </div>
+
+  <div id="output"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDdNPwHySstwa6Au5TERzwSUfs3KgQH-VA",
+  authDomain: "fitplans-4aabd.firebaseapp.com",
+  projectId: "fitplans-4aabd",
+  storageBucket: "fitplans-4aabd.appspot.com",
+  messagingSenderId: "522040567187",
+  appId: "1:522040567187:web:f1b1fd12ed596df6607466"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+setPersistence(auth, browserLocalPersistence);
+
+let advanceUnlocked = false;
+
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+const userSection = document.getElementById("userSection");
+const outputDiv = document.getElementById("output");
+const advanceBtn = document.getElementById("advanceBtn");
+
+// Persistent login
+auth.onAuthStateChanged(user => {
+  if(user){
+    userSection.innerText = "Welcome, " + user.email;
+    loginForm.style.display = "none";
+    registerForm.style.display = "none";
+  } else {
+    userSection.innerText = "";
+    loginForm.style.display = "block";
+    registerForm.style.display = "block";
+  }
+});
+
+// Registration
+registerForm.addEventListener("submit", e => {
+  e.preventDefault();
+  const email = e.target.email.value;
+  const password = e.target.password.value;
+  createUserWithEmailAndPassword(auth, email, password)
+    .then(() => alert("✅ Registered successfully!"))
+    .catch(err => alert(err.message));
+});
+
+// Login
+loginForm.addEventListener("submit", e => {
+  e.preventDefault();
+  const email = e.target.email.value;
+  const password = e.target.password.value;
+  signInWithEmailAndPassword(auth, email, password)
+    .then(userCredential => {
+      const user = userCredential.user;
+      userSection.innerText = "Welcome, " + user.email;
+      loginForm.style.display = "none";
+      registerForm.style.display = "none";
+    })
+    .catch(err => alert(err.message));
+});
+
+// Plans
+const plans = {
+  weightloss: `<div class="section-header">Weight Loss Diet Plan</div>
+<table class="table">
+<tr><th>Time</th><th>Meal</th><th>Details</th></tr>
+<tr><td>6:30–7:00 AM</td><td>Early Morning</td><td>Soaked almonds 6, Sprouts ½ cup, Warm water with lemon (~120 cal, 8g protein)</td></tr>
+<tr><td>8:00–9:00 AM</td><td>Breakfast</td><td>Oats ½ cup cooked with milk, Whey/soy protein 1 scoop, Chia + ½ banana (~300 cal, 28g protein)</td></tr>
+<tr><td>10:30–11:00 AM</td><td>Mid-Morning Snack</td><td>Greek yogurt 100g, Mixed nuts (~150 cal, 10g protein)</td></tr>
+<tr><td>12:30–1:30 PM</td><td>Lunch</td><td>Quinoa/Brown rice ½ cup, Paneer 100g, Veg 1 cup, Salad (~400 cal, 22g protein)</td></tr>
+<tr><td>4:00–4:30 PM</td><td>Pre-Workout</td><td>Protein smoothie (~200 cal, 15g protein)</td></tr>
+<tr><td>6:30–7:00 PM</td><td>Post-Workout</td><td>Roasted chickpeas / boiled chana ½ cup (~150 cal, 8g protein)</td></tr>
+<tr><td>8:00–8:30 PM</td><td>Dinner</td><td>Tofu/Tempeh 100g, Veg 1 cup, Chapati 1 medium (~250 cal, 21g protein)</td></tr>
+<tr><td>10:00 PM</td><td>Before Bed</td><td>Glass of milk 200ml (~80 cal, 7g protein)</td></tr>
+</table>`,
+
+  musclegain: `<div class="section-header">Vegetarian Muscle-Building Diet Plan</div>
+<table class="table">
+<tr><th>Time</th><th>Meal</th><th>Details</th></tr>
+<tr><td>6:30–7:00 AM</td><td>Early Morning</td><td>Warm water with lemon, Soaked almonds 8–10, Sprouts salad 1 cup</td></tr>
+<tr><td>8:00–9:00 AM</td><td>Breakfast</td><td>Oats/Dalia with milk + whey optional or 2 boiled eggs substitute with paneer, Peanut butter 1 tbsp, Banana 1, Milk 1 cup</td></tr>
+<tr><td>10:30–11:00 AM</td><td>Mid-Morning Snack</td><td>Greek yogurt/curd 1 cup, Mixed nuts 10–12, Fruit</td></tr>
+<tr><td>12:30–1:30 PM</td><td>Lunch</td><td>Brown rice/quinoa/chapati 2–3, Paneer/Tofu/Tempeh 100–150g, Dal 1 cup, Veg 1–2 cups, Salad</td></tr>
+<tr><td>4:00–4:30 PM</td><td>Pre-Workout</td><td>Banana + peanut butter OR Protein smoothie</td></tr>
+<tr><td>6:30–7:00 PM</td><td>Post-Workout</td><td>Whey protein shake/soy protein, Dates or banana 2–3</td></tr>
+<tr><td>7:30–8:00 PM</td><td>Evening Snack</td><td>Roasted chickpeas/fox nuts/sprouts 1 cup, Green tea optional</td></tr>
+<tr><td>8:30–9:30 PM</td><td>Dinner</td><td>Chapati/Brown rice/Quinoa 2–3, Paneer/Tofu/Tempeh/Legumes 100–150g, Veg 1–2 cups, Salad 1 cup</td></tr>
+<tr><td>10:00 PM</td><td>Before Bed</td><td>Glass of milk 1 cup, optional casein protein</td></tr>
+</table>`,
+
+  beginner: `<div class="section-header">Push-Pull-Legs Beginner Workout Plan</div>
+<table class="table">
+<tr>
+<th>Push</th>
+<th>Pull</th>
+<th>Legs</th>
+</tr>
+<tr><td>Pec Dec Fly 3×12–15</td><td>Pull-Ups / Assisted Pull-Ups 3×6–10</td><td>Squats 3×8–12</td></tr>
+<tr><td>Overhead Triceps Extension 3×10–12</td><td>Seated Cable Row / Dumbbell Row 3×8–12</td><td>Romanian Deadlifts 3×10–12</td></tr>
+<tr><td>Incline Dumbbell Press 3×10–12</td><td>Lat Pulldown 3×10–12</td><td>Leg Press / Lunges 3×10–12</td></tr>
+<tr><td>Lateral Raises 3×12–15</td><td>Reverse Pec Fly 3×12–15</td><td>Leg Curls 3×12–15</td></tr>
+<tr><td>Tricep Pushdowns 3×12–15</td><td>Hammer Curls 3×12–15</td><td>Calf Raises 3×12–20</td></tr>
+<tr><td colspan="3"><b>Weekly Schedule:</b><br>3 days/week: Mon-Push, Wed-Pull, Fri-Legs<br>6 days/week: Mon-Push, Tue-Pull, Wed-Legs, Thu-Push, Fri-Pull, Sat-Legs</td></tr>
+</table>`
+};
+
+// Show Plans
+window.showPlan = function(type){
+  if(!auth.currentUser){ alert("❌ Please login to view plans!"); return; }
+  outputDiv.innerHTML = plans[type] || "Plan not found!";
+  outputDiv.style.display="block";
+}
+
+window.showWorkout = function(type){
+  if(!auth.currentUser){ alert("❌ Please login to view workouts!"); return; }
+  outputDiv.innerHTML = plans[type] || "Workout not found!";
+  outputDiv.style.display="block";
+}
+
+// Advanced Workout Payment
+advanceBtn.addEventListener("click", ()=>{
+  if(!auth.currentUser){ alert("❌ Please login first!"); return; }
+  if(!advanceUnlocked){
+    let confirmPay = confirm("Pay ₹100 via PhonePe to unlock Advanced Workout?");
+    if(confirmPay){
+      let phonepeLink = "upi://pay?pa=9229473523@ybl&pn=Anmol&am=100&cu=INR";
+      window.open(phonepeLink,"_blank");
+      advanceUnlocked = true;
+      alert("✅ Payment done! Click the button again to view Advanced Workout.");
+    }
+  } else {
+    outputDiv.innerHTML = `<div class="section-header">Advanced 6-Day Workout Plan</div>
+    <table class="table">
+      <tr><th>Chest</th><th>Back</th><th>Shoulders</th><th>Arms</th><th>Legs</th><th>Optional</th></tr>
+      <tr><td>Barbell Bench Press 4×6–8</td><td>Deadlift 4×4–6</td><td>Overhead Press 4×6–8</td><td>Barbell Curl 4×8–10</td><td>Squats 4×6–8</td><td>Focus lagging muscles</td></tr>
+      <tr><td>Incline Dumbbell Press 4×8–10</td><td>Pull-ups 4×6–10</td><td>Arnold Press 3×8–10</td><td>Incline Dumbbell Curl 3×10–12</td><td>Leg Press 4×10–12</td><td>Supersets / Drop sets</td></tr>
+      <tr><td>Pec Deck Fly / Cable Fly 3×12–15</td><td>Barbell Row / T-Bar Row 4×8–10</td><td>Lateral Raises 4×12–15</td><td>Hammer Curl 3×12–15</td><td>Romanian Deadlift 4×8–10</td><td></td></tr>
+      <tr><td>Incline Dumbbell Pullover 3×10–12</td><td>Lat Pulldown 3×10–12</td><td>Front Raises 3×12–15</td><td>Skull Crushers 4×8–10</td><td>Walking Lunges 3×12–15 steps/leg</td><td></td></tr>
+      <tr><td>Push-ups + Dips 3 sets</td><td>Reverse Pec Deck Fly 3×12–15</td><td>Rear Delt Fly 4×12–15</td><td>Overhead Dumbbell Triceps Extension 3×10–12</td><td>Leg Curl 3×12–15</td><td></td></tr>
+      <tr><td></td><td>Straight-arm pulldown 3×12–15 (Optional)</td><td></td><td>Cable Rope Triceps Pushdown 3×12–15</td><td>Calf Raises 4×15–20</td><td></td></tr>
+    </table>`;
+    advanceBtn.style.display="none";
+    outputDiv.style.display="block";
+  }
+});
+</script>
+
+</body>
+</html>
